@@ -359,7 +359,7 @@
         phone: phone,
         zoneId: $("zoneInput").value,
         shift: state.formShift,
-        transport: document.querySelector('input[name="transport"]:checked')?.value || "",
+        transport: document.querySelector('input[name="transport"]:checked')?.value || "موتوسيكل",
         experience: document.querySelector('input[name="experience"]:checked')?.value || "",
         startDate: dateVal,
         notes: $("notesInput").value.trim().slice(0, 1000)
