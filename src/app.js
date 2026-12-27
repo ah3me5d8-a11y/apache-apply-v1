@@ -372,9 +372,11 @@
   var supabaseReady = !!(supaCfg.url && supaCfg.anonKey);
   var LS_KEY = "riderflow_applications_v1";
 
-  if (!supabaseReady) {
-    $("privacyNote").textContent = "🔒 ملحوظة: قاعدة بيانات Apache لسه مش مربوطة بالموقع — طلبات التجربة بتتحفظ على جهازك ده بس ومش بتتبعت لأي مكان. قبل نشر الموقع اربط Supabase من ملف الإعدادات (src/config.js).";
-  }
+  /* ---- Live submission: Google Sheet record + WhatsApp delivery to the recruiter ---- */
+  var APPLY_ENDPOINT = "https://script.google.com/macros/s/AKfycbxZEZah6GhiJCH8S4hgkZLfyJJXnF4KHk8w--13PcAQ20Nk9_UMViapu3CiMDzxIk9b/exec";
+  var WHATSAPP_NUMBER = "201207513711"; // +20 120 751 3711 — recruitment WhatsApp
+
+  $("privacyNote").textContent = "🔒 بياناتك بتتسجل في ملف طلبات فريق التوظيف، وبتتبعت كمان على واتساب التوظيف عشان نوصلك بسرعة. رقمك مش بيظهر لأي حد تاني ومش بيتنشر في أي مكان.";
 
   function loadLocalApps() {
     try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; }
@@ -395,41 +397,60 @@
     return "RF-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + rand;
   }
 
+  function shiftText(shift) { return num(shift) + " ساعات"; }
+
+  function buildWhatsAppLink(data, ref) {
+    var zone = D.zoneById(data.zoneId);
+    var lines = [
+      "🚀 طلب تقديم جديد — Apache (رابيت)",
+      "",
+      "رقم الطلب: " + ref,
+      "الاسم: " + (data.fullName || "—"),
+      "الموبايل: " + data.phone,
+      "المنطقة: " + zone.nameAr,
+      "الشيفت المفضل: " + shiftText(data.shift),
+      "وسيلة التنقل: " + (data.transport || "—"),
+      "خبرة سابقة: " + (data.experience || "—"),
+      "تاريخ البداية: " + (data.startDate || "—"),
+      "ملاحظات: " + (data.notes || "—")
+    ];
+    return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(lines.join("\n"));
+  }
+
+  /* Records the application in the recruitment sheet, then returns the reference
+     plus a ready-to-send WhatsApp link to the recruitment number. */
   async function submitApplication(data, reference) {
     var zone = D.zoneById(data.zoneId);
-    var row = {
-      reference_number: reference,
-      full_name: data.fullName || null,
+    var payload = {
+      action: "apply",
+      name: data.fullName || "",
       phone: data.phone,
-      zone: zone.nameAr,
-      shift_duration: data.shift === 12 ? "12 ساعة" : data.shift + " ساعات",
-      transportation_type: data.transport || null,
-      delivery_experience: data.experience || null,
-      expected_start_date: data.startDate || null,
-      notes: data.notes || null,
-      application_status: "جديد"
+      area: zone.nameAr,
+      shift: shiftText(data.shift),
+      transport: data.transport || "موتوسيكل",
+      experience: data.experience || "",
+      startDate: data.startDate || "",
+      notes: data.notes || ""
     };
-    if (supabaseReady) {
-      var mod = await import("https://esm.sh/@supabase/supabase-js@2");
-      var client = mod.createClient(supaCfg.url, supaCfg.anonKey);
-      var res = await client.from("applications").insert(row);
-      if (res.error) {
-        if (res.error.code === "23505") {
-          var dupErr = new Error("DUPLICATE");
-          throw dupErr;
-        }
-        throw new Error(res.error.message || "SUPABASE_ERROR");
-      }
-      return row;
+    var res = null;
+    try {
+      var r = await fetch(APPLY_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow"
+      });
+      res = JSON.parse(await r.text());
+    } catch (e) {
+      res = null;
     }
-    if (localDuplicate(data.phone, data.zoneId)) {
-      var dupErr2 = new Error("DUPLICATE");
-      throw dupErr2;
+    if (!res || res.ok !== true) {
+      if (res && res.code === "duplicate") throw new Error("DUPLICATE");
+      if (res && res.code === "bad_phone") throw new Error("BAD_PHONE");
+      throw new Error("SERVER");
     }
-    row.zone_id = data.zoneId;
-    row.created_at = new Date().toISOString();
-    saveLocalApp(row);
-    return row;
+    var ref = res.ref || reference;
+    return { reference: ref, wa: buildWhatsAppLink(data, ref), zone: zone.nameAr };
   }
 
   /* ---- Confirm-before-submit flow ---- */
@@ -488,8 +509,10 @@
       alertEl.className = "form-alert error";
       if (err && err.message === "DUPLICATE") {
         alertEl.textContent = "⚠️ طلبك لنفس المنطقة برقم الموبايل ده متسجل قبل كده. لو حابب تعدّل أو تقدّم لمنطقة تانية اختار منطقة مختلفة، وفريق التوظيف هيتواصل معاك بخصوص طلبك الأول.";
+      } else if (err && err.message === "BAD_PHONE") {
+        alertEl.textContent = "⚠️ رقم الموبايل مش صحيح. اكتب ١١ رقم يبدأ بـ 01.";
       } else {
-        alertEl.textContent = "⚠️ حصلت مشكلة أثناء تسجيل الطلب. اتأكد من اتصالك بالإنترنت وحاول تاني بعد شوية.";
+        alertEl.innerHTML = '⚠️ حصلت مشكلة وإحنا بنسجل طلبك. جرب تاني بعد شوية، أو ابعت بياناتك على واتساب مباشرة: <a href="' + buildWhatsAppLink(pendingData, pendingRef) + '" target="_blank" rel="noopener" style="color:#0b7a3b;font-weight:700;text-decoration:underline">ابعت الطلب على واتساب</a>';
       }
       alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
     } finally {
@@ -501,11 +524,23 @@
   function showSuccess(row, data) {
     $("formArea").hidden = true;
     var zone = D.zoneById(data.zoneId);
-    $("refNumberEl").textContent = pendingRef;
+    $("refNumberEl").textContent = row.reference;
     var masked = data.phone.slice(0, 4) + "••••••" + data.phone.slice(-2);
     var namePart = data.fullName ? " باسم <b>" + esc(data.fullName) + "</b>" : "";
-    $("successText").innerHTML = "طلبك اتسجل" + namePart + " لمنطقة <b>" + esc(zone.nameAr) + "</b> (شيفت " + num(data.shift) + " ساعة).<br>هنتواصل معاك على رقم <b dir='ltr'>" + esc(masked) + "</b> لمراجعة بياناتك وتأكيد التفاصيل." +
-      (supabaseReady ? "" : '<br><small style="color:#8496b3">وضع تجريبي: الطلب اتحفظ على جهازك ده — اربط قاعدة البيانات قبل النشر الرسمي.</small>');
+    $("successText").innerHTML = "طلبك اتسجل" + namePart + " لمنطقة <b>" + esc(zone.nameAr) + "</b> (شيفت " + num(data.shift) + " ساعة) ووصل لفريق التوظيف.<br>" +
+      "آخر خطوة: ابعت الطلب على واتساب التوظيف — الرسالة جاهزة، دوس بس إرسال. هنتواصل معاك على رقم <b dir='ltr'>" + esc(masked) + "</b> لمراجعة بياناتك.";
+    var cta = document.getElementById("waSendCta");
+    if (!cta) {
+      cta = document.createElement("div");
+      cta.id = "waSendCta";
+      cta.style.cssText = "max-width:440px;margin:16px auto 0;text-align:center";
+      $("refNumberEl").parentNode.insertAdjacentElement("afterend", cta);
+    }
+    cta.innerHTML = '<a class="btn btn-green" href="' + row.wa + '" target="_blank" rel="noopener" style="display:block;width:100%;font-size:18px;padding:16px;text-decoration:none">📲 ابعت الطلب على واتساب</a>' +
+      '<p style="margin:10px 0 0;color:#8496b3;font-size:13px">لو الواتساب مفتحش لوحده، دوس على الزرار ده. الرسالة فيها بيانات طلبك وجاهزة للإرسال.</p>';
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      setTimeout(function () { try { window.location.href = row.wa; } catch (e) {} }, 900);
+    }
     $("successSummaryEl").innerHTML = '<div class="m-box">' +
       pricingSummaryLines(zone, data.shift).map(function (l) {
         return '<div class="m-row"><span class="k">' + esc(l.k) + '</span><span class="v ' + (l.cls || "") + '">' + esc(l.v) + "</span></div>";
