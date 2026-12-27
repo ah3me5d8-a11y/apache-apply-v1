@@ -8,8 +8,8 @@
   <style>
 
   html{direction:rtl}
-  body{direction:rtl;text-align:right;margin:0;background:#F2F7F0;color:#0f1f17;font-family:'Noto Sans Arabic','Noto Sans Symbols2','Noto Sans Symbols','Apple Color Emoji','Segoe UI Emoji','Segoe UI',system-ui,sans-serif}
-  #rfApp{--brand:#204331;--brand2:#32694d;--accent:#a3e635;--accent-d:#86bd2b;--green:#6ea26e;--green-bg:#f6fdeb;--ink:#0f1f17;--muted:#6B7F74;--line:#DDEEE2;--card:#ffffff;--radius:18px;--shadow:0 10px 30px rgba(32,67,49,.10);font-family:'Noto Sans Arabic','Noto Sans Symbols2','Noto Sans Symbols','Apple Color Emoji','Segoe UI Emoji','Segoe UI',system-ui,sans-serif;color:var(--ink);background:#F2F7F0;overflow-x:hidden}
+  body{direction:rtl;text-align:right;margin:0;overflow-x:hidden;background:#F2F7F0;color:#0f1f17;font-family:'Noto Sans Arabic','Noto Sans Symbols2','Noto Sans Symbols','Apple Color Emoji','Segoe UI Emoji','Segoe UI',system-ui,sans-serif}
+  #rfApp{--brand:#204331;--brand2:#32694d;--accent:#a3e635;--accent-d:#86bd2b;--green:#6ea26e;--green-bg:#f6fdeb;--ink:#0f1f17;--muted:#6B7F74;--line:#DDEEE2;--card:#ffffff;--radius:18px;--shadow:0 10px 30px rgba(32,67,49,.10);font-family:'Noto Sans Arabic','Noto Sans Symbols2','Noto Sans Symbols','Apple Color Emoji','Segoe UI Emoji','Segoe UI',system-ui,sans-serif;color:var(--ink);background:#F2F7F0}
   #rfApp *{box-sizing:border-box}
   #rfApp a{text-decoration:none;color:inherit}
   #rfApp .wrap{max-width:1140px;margin:0 auto;padding:0 16px}
@@ -21,7 +21,7 @@
   #rfApp section{padding:56px 0 8px}
 
   /* ---------- Header ---------- */
-  #rfApp .header{position:sticky;top:0;z-index:60;background:rgba(32,67,49,.97);backdrop-filter:blur(8px);box-shadow:0 4px 18px rgba(32,67,49,.25)}
+  #rfApp .header{position:sticky;top:0;z-index:60;background:rgba(32,67,49,.97);box-shadow:0 4px 18px rgba(32,67,49,.25)}
   #rfApp .header-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;max-width:1140px;margin:0 auto}
   #rfApp .logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:900;font-size:22px}
   #rfApp .logo-badge{width:42px;height:42px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(163,230,53,.45)}
@@ -207,6 +207,9 @@ splay:block;font-size:11px;color:#8FC6A4;font-weight:700}
   #rfApp .input{width:100%;font-family:inherit;font-size:16px;font-weight:600;color:var(--ink);background:#FDFFFB;border:2px solid var(--line);border-radius:14px;padding:13px 15px;transition:border-color .15s,box-shadow .15s}
   #rfApp .input:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 4px rgba(58,121,89,.12)}
   #rfApp .input.err{border-color:#d93025;box-shadow:0 0 0 4px rgba(217,48,37,.12)}
+  #rfApp .input{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;-webkit-user-select:text;user-select:text;scroll-margin-top:96px;scroll-margin-bottom:150px}
+  #rfApp .field label{cursor:text}
+  body.kb-open .sticky-cta{display:none}
   #rfApp select.input{cursor:pointer}
   #rfApp textarea.input{resize:vertical;min-height:88px}
   #rfApp .hint{font-size:12px;color:var(--muted);font-weight:600;margin-top:6px;line-height:1.7}
@@ -280,7 +283,7 @@ splay:block;font-size:11px;color:#8FC6A4;font-weight:700}
   #rfApp .footer .f-logo{color:#fff;font-size:24px;font-weight:900}
   #rfApp .footer p{font-size:13px;line-height:2;max-width:680px;margin:10px auto 0}
   #rfApp .footer .disc{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:13px 18px;font-size:12.5px}
-  #rfApp .sticky-cta{position:fixed;bottom:0;inset-inline:0;z-index:55;background:rgba(32,67,49,.97);backdrop-filter:blur(8px);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;box-shadow:0 -6px 24px rgba(32,67,49,.3)}
+  #rfApp .sticky-cta{position:fixed;bottom:0;inset-inline:0;z-index:55;background:rgba(32,67,49,.97);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;box-shadow:0 -6px 24px rgba(32,67,49,.3)}
   #rfApp .sticky-cta .btn{flex:1;padding:13px 10px;font-size:16px}
   @media(min-width:860px){#rfApp .sticky-cta{display:none}}
   #rfApp .reveal{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
@@ -502,7 +505,7 @@ splay:block;font-size:11px;color:#8FC6A4;font-weight:700}
             <textarea class="input" id="notesInput" maxlength="1000" placeholder="أي حاجة حابب تقولهالنا… مثال: متاح من بعد الضهر، معايا رخصة قيادة، ساكن قريب من المنطقة."></textarea>
           </div>
 
-          <input type="text" id="websiteTrapInput" tabindex="-1" autocomplete="off" style="position:absolute;right:-9999px;top:-9999px" aria-hidden="true">
+          <input type="text" id="websiteTrapInput" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0" aria-hidden="true">
 
           <div class="checklist">
             <h4>✅ تأكيدات مهمة قبل التقديم</h4>
@@ -605,5 +608,40 @@ n btn-green" id="submitBtn" style="width:100%;font-size:19px;padding:16px">🚀 
 <script src="src/config.js"></script>
 <script src="src/zones.js"></script>
 <script src="src/app.js"></script>
+<script>
+/* Mobile input hardening: keep the name / phone fields typeable on real phones. */
+(function () {
+  "use strict";
+  var form = document.getElementById("applyForm");
+  if (!form) return;
+
+  /* A tap anywhere inside a field focuses its control. */
+  Array.prototype.forEach.call(form.querySelectorAll(".field"), function (field) {
+    field.addEventListener("click", function (e) {
+      if (e.target.closest("input,select,textarea,label,a,button")) return;
+      var c = field.querySelector("input:not([type=radio]):not([type=checkbox]),select,textarea");
+      if (c) { try { c.focus(); } catch (err) {} }
+    });
+  });
+
+  /* While a field has focus the sticky bottom bar hides, so it can never cover
+     the field the applicant is typing into. */
+  function setKb(on) { document.body.classList.toggle("kb-open", !!on); }
+  form.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) setKb(true);
+  });
+  form.addEventListener("focusout", function () {
+    setTimeout(function () {
+      if (!form.contains(document.activeElement)) setKb(false);
+    }, 150);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", function () {
+      if (window.visualViewport.height < window.innerHeight - 120 && form.contains(document.activeElement)) setKb(true);
+    });
+  }
+})();
+</script>
 </body>
 </html>
