@@ -80,7 +80,7 @@ window.RiderFlowData = (function () {
     // Maadi & Dokki share the same confirmed hourly rate.
     // Order pricing and bonuses remain unconfirmed.
     maadiDokki: {
-      firstOrder: null,
+      firstOrder: 18,
       addKm: null,
       droppedAddKm: null,
       weeklyBonusTiers: null,
