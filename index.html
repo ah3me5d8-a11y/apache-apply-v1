@@ -624,7 +624,12 @@ n btn-green" id="submitBtn" style="width:100%;font-size:19px;padding:16px">🚀 
     for (const file of files) {
       const response = await fetch(file, { cache: "no-store" });
       if (!response.ok) throw new Error(`Could not hash ${file}: ${response.status}`);
+      const contentType = response.headers.get("content-type") || "";
+      if (!/^(application|text)\/(javascript|ecmascript)(?:\s*;|$)/i.test(contentType)) {
+        throw new Error(`Unexpected content type for ${file}: ${contentType || "missing"}`);
+      }
       const source = await response.text();
+      if (!source.trim()) throw new Error(`Empty script response for ${file}`);
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
       const version = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
       urls.push(`${file}?v=${version}`);
