@@ -374,7 +374,7 @@
 
   /* ---- Live submission: Google Sheet record + WhatsApp delivery to the recruiter ---- */
   var APPLY_ENDPOINT = "https://script.google.com/macros/s/AKfycbxZEZah6GhiJCH8S4hgkZLfyJJXnF4KHk8w--13PcAQ20Nk9_UMViapu3CiMDzxIk9b/exec";
-  var WHATSAPP_NUMBER = "201207513711"; // +20 120 751 3711 — recruitment WhatsApp
+  var WHATSAPP_NUMBER = "201004932499"; // +20 100 493 2499 — recruitment WhatsApp
 
   $("privacyNote").textContent = "🔒 بياناتك بتتسجل في ملف طلبات فريق التوظيف، وبتتبعت كمان على واتساب التوظيف عشان نوصلك بسرعة. رقمك مش بيظهر لأي حد تاني ومش بيتنشر في أي مكان.";
 
