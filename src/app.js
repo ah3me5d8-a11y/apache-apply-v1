@@ -64,14 +64,20 @@
     // Zone detail intentionally shows only the weekly hourly pay — no weekly order-count tiers.
     var shifts = zone.shifts.slice().sort(function (a, b) { return b - a; });
     var hourlyHtml = "";
-    if (shifts.length && zone.hourly && Object.keys(zone.hourly).length) {
+    var hourlyRateText = zone.hourlyRate != null ? num(zone.hourlyRate) + " جنيه لكل ساعة" : MISSING;
+    var hasHourly = zone.hourlyRate != null || (zone.hourly && Object.keys(zone.hourly).length);
+    if (shifts.length && hasHourly) {
       var rows = shifts.map(function (s) {
-        var h = zone.hourly[s] || {};
+        var h6 = D.hourlyWeekly(zone, s, 6);
+        var h7 = D.hourlyWeekly(zone, s, 7);
         return "<tr><td>" + num(s) + " ساعات</td>" +
-          '<td class="pos">' + (h[6] != null ? num(h[6]) + " جنيه" : MISSING) + "</td>" +
-          '<td class="pos">' + (h[7] != null ? num(h[7]) + " جنيه" : MISSING) + "</td></tr>";
+          '<td class="pos">' + (h6 != null ? num(h6) + " جنيه" : MISSING) + "</td>" +
+          '<td class="pos">' + (h7 != null ? num(h7) + " جنيه" : MISSING) + "</td></tr>";
       }).join("");
       hourlyHtml = '<table class="shift-table"><thead><tr><th>الشيفت</th><th>٦ أيام / أسبوع</th><th>٧ أيام / أسبوع</th></tr></thead><tbody>' + rows + "</tbody></table>";
+      if (zone.hourlyRate != null) {
+        hourlyHtml += '<div class="zd-note" style="margin-top:8px">معدل قبض الساعة: <b>' + hourlyRateText + "</b>.</div>";
+      }
     } else {
       hourlyHtml = '<div class="zd-note" style="margin-top:0">⏳ قبض الساعات لـ ' + esc(zone.nameAr) + ' — ' + MISSING + ' عند التواصل مع فريق التوظيف. الشيفت المتاح هنا: ' +
         zone.shifts.map(function (s) { return num(s) + " ساعات"; }).join("، ") + ".</div>";
@@ -94,9 +100,9 @@
       '<div class="zd-box" style="margin-top:16px"><h4>⏰ القبض الأسبوعي (قبض الساعات)</h4>' + hourlyHtml + "</div>" +
 
       (zone.id === "dokki"
-        ? '<div class="zd-note">ℹ️ الدقي فيها شيفت ٥ ساعات بس حالياً، بمتوسط متوقع حوالي ١٠ أوردرات في اليوم. والدقي والمعادي ليهم نفس التسعيرة بالظبط في كل البنود — ' + MISSING + ' عند التواصل مع فريق التوظيف.</div>'
+        ? '<div class="zd-note">ℹ️ الدقي فيها شيفت ٥ ساعات بس حالياً، بمتوسط متوقع حوالي ١٠ أوردرات في اليوم. والدقي والمعادي ليهم نفس معدل قبض الساعات: <b>' + hourlyRateText + '</b>. باقي سعر الأوردر والبونص يتم التأكيد عند التواصل.</div>'
         : zone.id === "maadi"
-          ? '<div class="zd-note">ℹ️ المعادي والدقي ليهم نفس التسعيرة بالظبط في كل البنود، ولسه ' + MISSING + ' عند التواصل مع فريق التوظيف.</div>'
+          ? '<div class="zd-note">ℹ️ المعادي والدقي ليهم نفس معدل قبض الساعات: <b>' + hourlyRateText + '</b>. باقي سعر الأوردر والبونص يتم التأكيد عند التواصل.</div>'
           : zone.droppedAddKm === null
           ? '<div class="zd-note">ℹ️ بعض بنود التسعيرة لمنطقة ' + esc(zone.nameAr) + ' لسه ' + MISSING + ' عند التواصل مع فريق التوظيف، ومش بنحط أي رقم غير مؤكد.</div>'
           : "") +
@@ -211,7 +217,11 @@
         return bonusProgress ? c.replace("</div>", bonusProgress + "</div>") : c;
       })() +
       resCard("⏰ قبض الساعات / أسبوع", r.hourlyWeekly !== null ? D.fmtEGP(r.hourlyWeekly) : null,
-        r.hourlyWeekly !== null ? "شيفت " + num(state.calcShift) + " ساعة × " + num(state.calcDays) + " أيام — نظام منفصل عن أرباح الأوردرات" : (zone.shifts.indexOf(state.calcShift) > -1 && !zone.hourly[state.calcShift] ? "الشيفت ده مش مؤكد بقبض ساعات في المنطقة دي" : null), "hourly") +
+        r.hourlyWeekly !== null
+          ? (zone.hourlyRate != null
+            ? num(zone.hourlyRate) + " جنيه/ساعة × " + num(state.calcShift) + " ساعة × " + num(state.calcDays) + " أيام — نظام منفصل عن أرباح الأوردرات"
+            : "شيفت " + num(state.calcShift) + " ساعة × " + num(state.calcDays) + " أيام — نظام منفصل عن أرباح الأوردرات")
+          : (zone.shifts.indexOf(state.calcShift) > -1 && D.hourlyWeekly(zone, state.calcShift, state.calcDays) === null ? "الشيفت ده مش مؤكد بقبض ساعات في المنطقة دي" : null), "hourly") +
       resCard("🎁 البونص الترحيبي (شهر أول)", zone.welcomeBonus !== null ? D.fmtEGP(zone.welcomeBonus) : null,
         zone.welcomeBonus !== null ? "مرة واحدة خلال الشهر الأول — معروض لوحده ومش داخل في الحساب الشهري" : null, "welcome");
 
@@ -572,7 +582,7 @@
     },
     {
       q: "هل فيه قبض ساعات؟",
-      a: "أيوه، في نظام قبض ساعات للشيفتات الطويلة (٩ و١٢ ساعة) في المناطق المؤكدة، بقبض أسبوعي ثابت حسب عدد أيام الشغل (٦ أو ٧ أيام). اختار منطقتك فوق عشان تشوف رقم قبض الساعات الخاص بيها بالظبط. الدقي لسه يتم التأكيد عند التواصل."
+      a: "أيوه، قبض الساعات الأسبوعي بيختلف حسب الشيفت وعدد أيام الشغل، والأرقام بتظهر في جدول المنطقة. المعادي والدقي سعر الساعة فيهم ٢٧ جنيه، والدقي متاح فيها شيفت ٥ ساعات بس."
     },
     {
       q: "هل البونص الأسبوعي منفصل عن البونص الترحيبي؟",
