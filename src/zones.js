@@ -10,12 +10,12 @@
  *   - Nasr City & Heliopolis
  *   - New Cairo, Rehab & Mivida
  *   - Sheikh Zayed & Dream (welcome bonus differs per area, see below)
- *   - Maadi & Dokki  (same rates always — fill PRICING.maadiDokki once
- *                     when the rates are provided and both update)
+ *   - Maadi & Dokki share the same hourly rate; their order pricing and bonuses
+ *     remain unconfirmed until the recruitment team confirms them.
  *
  * Shifts: every area offers 5h / 9h / 12h EXCEPT Dokki (5h only).
- * The 5-hour hourly rate is not provided for any area yet, so the
- * 5h hourly cells render as "يتم التأكيد عند التواصل".
+ * Maadi and Dokki share a confirmed 27 EGP/hour rate; their weekly totals
+ * are calculated from the hourly rate and selected shift/days.
  */
 window.RiderFlowData = (function () {
   "use strict";
@@ -77,14 +77,14 @@ window.RiderFlowData = (function () {
       ],
       hourly: { 12: { 7: 2688, 6: 2304 }, 9: { 7: 2016, 6: 1728 } }
     },
-    // Maadi & Dokki ALWAYS share this exact configuration.
-    // Rates not provided yet — every value stays null ("يتم التأكيد عند التواصل")
-    // until the confirmed Maadi/Dokki rates are supplied here.
+    // Maadi & Dokki share the same confirmed hourly rate.
+    // Order pricing and bonuses remain unconfirmed.
     maadiDokki: {
       firstOrder: null,
       addKm: null,
       droppedAddKm: null,
       weeklyBonusTiers: null,
+      hourlyRate: 27,
       hourly: {}
     }
   };
@@ -154,7 +154,11 @@ window.RiderFlowData = (function () {
   }
 
   function hourlyWeekly(zone, shiftHours, days) {
-    if (!zone || !zone.hourly) return null;
+    if (!zone) return null;
+    if (zone.hourlyRate !== null && zone.hourlyRate !== undefined) {
+      return zone.hourlyRate * shiftHours * days;
+    }
+    if (!zone.hourly) return null;
     var byShift = zone.hourly[shiftHours];
     if (!byShift) return null;
     var v = byShift[days];
