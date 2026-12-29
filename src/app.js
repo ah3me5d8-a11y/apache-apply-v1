@@ -386,7 +386,7 @@
   var APPLY_ENDPOINT = "https://script.google.com/macros/s/AKfycbxZEZah6GhiJCH8S4hgkZLfyJJXnF4KHk8w--13PcAQ20Nk9_UMViapu3CiMDzxIk9b/exec";
   var WHATSAPP_NUMBER = "201004932499"; // +20 100 493 2499 — recruitment WhatsApp
 
-  $("privacyNote").textContent = "🔒 بياناتك بتتسجل في ملف طلبات فريق التوظيف، وبتتبعت كمان على واتساب التوظيف عشان نوصلك بسرعة. رقمك مش بيظهر لأي حد تاني ومش بيتنشر في أي مكان.";
+  $("privacyNote").textContent = "🔒 اسمك ورقم موبايلك بيتسجلوا في شيت Google خاص بفريق التوظيف بس، وبيتبعت منهم رسالة على واتساب التوظيف عشان يوصلك بسرعة. الشيت مش متاح لأي حد، ورقمك مش بيتنشر ولا بيظهر في أي مكان عام.";
 
   function loadLocalApps() {
     try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; }
@@ -455,7 +455,11 @@
       res = null;
     }
     if (!res || res.ok !== true) {
-      if (res && res.code === "duplicate") throw new Error("DUPLICATE");
+      if (res && res.code === "duplicate") {
+        var dupErr = new Error("DUPLICATE");
+        dupErr.ref = res.ref || "";
+        throw dupErr;
+      }
       if (res && res.code === "bad_phone") throw new Error("BAD_PHONE");
       throw new Error("SERVER");
     }
@@ -518,7 +522,10 @@
       closeConfirm();
       alertEl.className = "form-alert error";
       if (err && err.message === "DUPLICATE") {
-        alertEl.textContent = "⚠️ طلبك لنفس المنطقة برقم الموبايل ده متسجل قبل كده. لو حابب تعدّل أو تقدّم لمنطقة تانية اختار منطقة مختلفة، وفريق التوظيف هيتواصل معاك بخصوص طلبك الأول.";
+        var dupRef = String(err.ref || "").trim();
+        alertEl.innerHTML = dupRef
+          ? "⚠️ الرقم ده متسجل قبل كده برقم طلب <b dir='ltr'>" + esc(dupRef) + "</b>. مش محتاج تبعت الطلب تاني — فريق التوظيف هيتواصل معاك على نفس الرقم."
+          : "⚠️ الرقم ده متسجل قبل كده. مش محتاج تبعت الطلب تاني — فريق التوظيف هيتواصل معاك على نفس الرقم.";
       } else if (err && err.message === "BAD_PHONE") {
         alertEl.textContent = "⚠️ رقم الموبايل مش صحيح. اكتب ١١ رقم يبدأ بـ 01.";
       } else {
